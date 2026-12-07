@@ -9,13 +9,10 @@ const app = express();
 app.use(express.json());
 
 // Disponibilizar ficheiros públicos
-app.use(express.static(path.join(__dirname, "public")));
+app.use(express.static(path.join(__dirname, "src", "public")));
 
-// Página inicial: LOGIN
 app.get("/", (req, res) => {
-    res.sendFile(
-        path.join(__dirname, "public", "index.html")
-    );
+    res.sendFile(path.join(__dirname, "src", "public", "index.html"));
 });
 
 // TESTAR LIGAÇÃO À BASE DE DADOS
