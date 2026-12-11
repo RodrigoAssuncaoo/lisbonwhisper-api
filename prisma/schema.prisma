@@ -1,3 +1,14 @@
+// =============================================================================
+// Schema Prisma — Lisbon Whisper API (MySQL)
+// Esquema relacional melhorado:
+// - Sem `id_preco` em `roteiro_compras`
+// - Chaves primárias e estrangeiras uniformizadas em `UnsignedInt`
+// - `email` único em `users`
+// - `contacto` como `VarChar(15)` em `guias` e `users`
+// - `ordem` em `roteiro_pontos` para definir a sequência exata de paragens
+// - `NOT NULL` e `created_at` em `avaliacoes`
+// =============================================================================
+
 generator client {
   provider = "prisma-client-js"
 }
@@ -7,19 +18,23 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+/// Avaliações e comentários deixados por utilizadores sobre um roteiro.
 model avaliacoes {
-  id                Int      @id @default(autoincrement()) @db.UnsignedInt
-  user_id           Int?     @db.UnsignedInt
-  id_roteiro        Int?     @db.UnsignedInt
-  avaliacao_roteiro Int?
-  comentario        String?  @db.VarChar(255)
-  users             users?   @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "avaliacoes_ibfk_1")
-  roteiros          roteiros? @relation(fields: [id_roteiro], references: [id])
+  id                Int       @id @default(autoincrement()) @db.UnsignedInt
+  user_id           Int       @db.UnsignedInt
+  id_roteiro        Int       @db.UnsignedInt
+  avaliacao_roteiro Int       @db.UnsignedTinyInt
+  comentario        String?   @db.VarChar(255)
+  created_at        DateTime? @default(now()) @db.Timestamp(0)
+
+  users    users    @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "avaliacoes_ibfk_1")
+  roteiros roteiros @relation(fields: [id_roteiro], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "avaliacoes_ibfk_2")
 
   @@index([id_roteiro], map: "id_roteiro")
   @@index([user_id], map: "user_id")
 }
 
+/// Associação de participantes adicionais a uma reserva (`roteiro_compras`).
 model grupo_de_visitas {
   id                 Int             @id @default(autoincrement()) @db.UnsignedInt
   id_users           Int             @db.UnsignedInt
@@ -31,37 +46,43 @@ model grupo_de_visitas {
   @@index([id_users], map: "id_users")
 }
 
+/// Guias turísticos disponíveis para conduzir visitas guiadas.
 model guias {
   id              Int               @id @default(autoincrement()) @db.UnsignedInt
   nome            String            @db.VarChar(255)
-  contacto        Int               @unique(map: "contacto")
+  contacto        String            @unique(map: "contacto") @db.VarChar(15)
   email           String            @unique(map: "email") @db.VarChar(255)
   idiomasFalados  String            @db.VarChar(255)
   roteiro_compras roteiro_compras[]
 }
 
+/// Pontos de interesse georreferenciados em Lisboa e arredores.
 model pontos {
-  id             Int              @id @default(autoincrement())
+  id             Int              @id @default(autoincrement()) @db.UnsignedInt
   nome           String           @db.VarChar(255)
   longitude      Decimal          @db.Decimal(10, 6)
   latitude       Decimal          @db.Decimal(10, 6)
-  ponto_inicial  Boolean
-  ponto_final    Boolean
+  ponto_inicial  Boolean          @default(false)
+  ponto_final    Boolean          @default(false)
   roteiro_pontos roteiro_pontos[]
 }
 
+/// Registo cronológico dos pontos efetivamente visitados durante uma reserva.
 model roteiro_compra_roteiro_pontos {
   id                Int             @id @default(autoincrement()) @db.UnsignedInt
   id_roteiro_ponto  Int             @db.UnsignedInt
   id_roteiro_compra Int             @db.UnsignedInt
   data              DateTime        @db.DateTime(0)
   observacoes       String?         @db.VarChar(255)
-  roteiro_compras   roteiro_compras @relation(fields: [id_roteiro_compra], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "roteiro_compra_roteiro_pontos_ibfk_2")
+
+  roteiro_pontos  roteiro_pontos  @relation(fields: [id_roteiro_ponto], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "roteiro_compra_roteiro_pontos_ibfk_1")
+  roteiro_compras roteiro_compras @relation(fields: [id_roteiro_compra], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "roteiro_compra_roteiro_pontos_ibfk_2")
 
   @@index([id_roteiro_compra], map: "id_roteiro_compra")
   @@index([id_roteiro_ponto], map: "id_roteiro_ponto")
 }
 
+/// Reservas efetuadas por utilizadores para um roteiro com um guia.
 model roteiro_compras {
   id                            Int                             @id @default(autoincrement()) @db.UnsignedInt
   id_users                      Int                             @db.UnsignedInt
@@ -69,13 +90,14 @@ model roteiro_compras {
   id_roteiro                    Int                             @db.UnsignedInt
   data_inicio                   DateTime                        @db.DateTime(0)
   data_fim                      DateTime                        @db.DateTime(0)
-  n_pessoas                     Int                             @db.TinyInt
-  id_preco                      Int
-  observacoes                   String                          @db.VarChar(255)
+  n_pessoas                     Int                             @db.UnsignedTinyInt
+  observacoes                   String?                         @db.VarChar(255)
+  created_at                    DateTime?                       @default(now()) @db.Timestamp(0)
+
   grupo_de_visitas              grupo_de_visitas[]
   roteiro_compra_roteiro_pontos roteiro_compra_roteiro_pontos[]
   users                         users                           @relation(fields: [id_users], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "roteiro_compras_ibfk_1")
-  roteiros                      roteiros                        @relation(fields: [id_roteiro], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "roteiro_compras_ibfk_2")
+  roteiros                      roteiros                        @relation(fields: [id_roteiro], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "roteiro_compras_ibfk_2")
   guias                         guias                           @relation(fields: [id_guia], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "roteiro_compras_ibfk_3")
 
   @@index([id_guia], map: "id_guia")
@@ -83,27 +105,37 @@ model roteiro_compras {
   @@index([id_roteiro], map: "roteiro_compras_ibfk_2")
 }
 
+/// Tabela de ligação ordenada entre roteiros e pontos de interesse.
 model roteiro_pontos {
-  id         Int      @id @default(autoincrement())
-  id_roteiro Int      @db.UnsignedInt
-  id_ponto   Int
-  roteiros   roteiros @relation(fields: [id_roteiro], references: [id])
-  pontos     pontos   @relation(fields: [id_ponto], references: [id])
+  id                            Int                             @id @default(autoincrement()) @db.UnsignedInt
+  id_roteiro                    Int                             @db.UnsignedInt
+  id_ponto                      Int                             @db.UnsignedInt
+  ordem                         Int                             @default(1) @db.UnsignedInt
+
+  roteiros                      roteiros                        @relation(fields: [id_roteiro], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "roteiro_pontos_ibfk_1")
+  pontos                        pontos                          @relation(fields: [id_ponto], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "roteiro_pontos_ibfk_2")
+  roteiro_compra_roteiro_pontos roteiro_compra_roteiro_pontos[]
+
+  @@index([id_roteiro], map: "id_roteiro")
+  @@index([id_ponto], map: "id_ponto")
 }
 
+/// Roteiros turísticos disponíveis na plataforma.
 model roteiros {
   id              Int               @id @default(autoincrement()) @db.UnsignedInt
   id_tipo_roteiro Int               @db.UnsignedInt
   nome            String            @db.VarChar(255)
   picPath         String?           @db.Text
+
   roteiro_compras roteiro_compras[]
   roteiro_pontos  roteiro_pontos[]
   avaliacoes      avaliacoes[]
-  tipo_roteiros   tipo_roteiros     @relation(fields: [id_tipo_roteiro], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "roteiros_ibfk_1")
+  tipo_roteiros   tipo_roteiros     @relation(fields: [id_tipo_roteiro], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "roteiros_ibfk_1")
 
   @@index([id_tipo_roteiro], map: "roteiros_ibfk_1")
 }
 
+/// Categorias / tipos de roteiros (ex.: History, Food tour, Lisbon Viewpoints).
 model tipo_roteiros {
   id       Int        @id @default(autoincrement()) @db.UnsignedInt
   nome     String     @db.VarChar(255)
@@ -111,16 +143,18 @@ model tipo_roteiros {
   roteiros roteiros[]
 }
 
+/// Utilizadores da plataforma (roles: 0 = Cliente, 1 = Admin, 2 = Guia).
 model users {
   id               Int                @id @default(autoincrement()) @db.UnsignedInt
   nome             String             @db.VarChar(255)
-  email            String             @db.VarChar(255)
+  email            String             @unique(map: "email") @db.VarChar(255)
   contacto         String             @unique(map: "contacto") @db.VarChar(15)
   password         String             @db.VarChar(255)
-  role             Int                @db.UnsignedInt
+  role             Int                @default(0) @db.UnsignedInt
   token            String?            @db.VarChar(64)
   created_at       DateTime?          @default(now()) @db.Timestamp(0)
   expires_at       DateTime?          @db.DateTime(0)
+
   avaliacoes       avaliacoes[]
   grupo_de_visitas grupo_de_visitas[]
   roteiro_compras  roteiro_compras[]

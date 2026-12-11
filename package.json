@@ -1,14 +1,26 @@
 {
   "name": "lisbonwhisper-api",
-  "version": "1.0.0",
-  "description": "",
+  "version": "2.0.0",
+  "description": "Lisbon Whisper REST API + Admin Dashboard (Node.js, Express, TypeScript, Prisma, MySQL)",
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "build": "tsc",
-    "start": "node dist/server.js"
+    "start": "node dist/server.js",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "hash-passwords": "tsx prisma/hash-passwords.ts",
+    "prisma:generate": "prisma generate",
+    "prisma:pull": "prisma db pull"
   },
-  "keywords": [],
-  "author": "",
+  "keywords": [
+    "lisbon-whisper",
+    "express",
+    "typescript",
+    "prisma",
+    "mysql",
+    "rest-api"
+  ],
+  "author": "Rodrigo Dias",
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
@@ -17,16 +29,23 @@
     "cors": "^2.8.6",
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
-    "mysql2": "^3.24.6"
+    "jsonwebtoken": "^9.0.2",
+    "swagger-ui-express": "^5.0.1",
+    "zod": "^3.24.2"
   },
   "devDependencies": {
+    "@types/bcrypt": "^6.0.0",
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
+    "@types/jsonwebtoken": "^9.0.9",
     "@types/node": "^26.6.6",
-    "nodemon": "^3.1.14",
+    "@types/supertest": "^6.0.3",
+    "@types/swagger-ui-express": "^4.1.8",
     "prisma": "^6.19.3",
+    "supertest": "^7.1.0",
     "tsx": "^4.23.15",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "vitest": "^3.1.1"
   },
   "overrides": {
     "minimatch": "^11.0.1"

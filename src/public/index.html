@@ -1,45 +1,115 @@
-
 <!DOCTYPE html>
 <html lang="pt">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login</title>
-    <link rel="stylesheet" href="style.css">
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Lisbon Whisper — Dashboard de Administração</title>
+    <link rel="stylesheet" href="style.css" />
+    <style>
+        /* Oculta o layout até confirmar sessão JWT válida */
+        body.auth-checking { visibility: hidden; }
+    </style>
 </head>
-
-<body>
-
-    <div class="login-box">
-        <h2>Login</h2>
-
-        <form>
-            <div class="input-group">
-                <label for="email">Email</label>
-                <input
-                    type="email"
-                    id="email"
-                    name="email"
-                    placeholder="Introduza o seu email"
-                    required
-                >
+<body class="auth-checking">
+    <div class="app-shell">
+        <!-- Barra Lateral -->
+        <aside id="sidebar" class="sidebar">
+            <div class="sidebar-header">
+                <div class="sidebar-logo">LW</div>
+                <div class="sidebar-title">
+                    <strong>Lisbon Whisper</strong>
+                    <span>Admin Dashboard</span>
+                </div>
             </div>
 
-            <div class="input-group">
-                <label for="password">Palavra-passe</label>
-                <input
-                    type="password"
-                    id="password"
-                    name="password"
-                    placeholder="Introduza a sua palavra-passe"
-                    required
-                >
-            </div>
+            <nav class="sidebar-nav" aria-label="Navegação principal">
+                <div class="nav-section-label">Painel</div>
+                <button class="nav-item active" data-section="overview">
+                    <span class="nav-icon">📊</span> Visão Geral
+                </button>
 
-            <button type="submit">Entrar</button>
-        </form>
+                <div class="nav-section-label">Catálogo</div>
+                <button class="nav-item" data-section="roteiros">
+                    <span class="nav-icon">🗺️</span> Roteiros
+                </button>
+                <button class="nav-item" data-section="tipos">
+                    <span class="nav-icon">🏷️</span> Tipos de Roteiro
+                </button>
+                <button class="nav-item" data-section="pontos">
+                    <span class="nav-icon">📍</span> Pontos de Interesse
+                </button>
+                <button class="nav-item" data-section="guias">
+                    <span class="nav-icon">🧭</span> Guias
+                </button>
+
+                <div class="nav-section-label">Operação &amp; Comunidade</div>
+                <button class="nav-item" data-section="reservas">
+                    <span class="nav-icon">📅</span> Reservas
+                </button>
+                <button class="nav-item" data-section="avaliacoes">
+                    <span class="nav-icon">⭐</span> Avaliações
+                </button>
+                <button class="nav-item" data-section="users">
+                    <span class="nav-icon">👥</span> Utilizadores
+                </button>
+
+                <div class="nav-section-label">API</div>
+                <a class="nav-item" href="/api/docs" target="_blank" rel="noopener">
+                    <span class="nav-icon">📚</span> Swagger Docs ↗
+                </a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="user-chip">
+                    <div style="min-width: 0;">
+                        <strong id="adminName">Administrador</strong>
+                        <span id="adminEmail">admin@lisbonwhisper.pt</span>
+                    </div>
+                </div>
+                <div style="display:flex; flex-direction:column; gap:6px;">
+                    <button id="profileBtn" class="btn btn-accent btn-sm btn-full">⚙️ Alterar os Meus Dados</button>
+                    <button id="logoutBtn" class="btn btn-secondary btn-sm btn-full">Terminar Sessão</button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Área Principal -->
+        <div class="main-area">
+            <header class="topbar">
+                <div class="topbar-left">
+                    <button id="menuToggle" class="menu-toggle" aria-label="Abrir menu">☰</button>
+                    <h1 id="pageTitle">Visão Geral</h1>
+                </div>
+                <div class="topbar-right">
+                    <span id="healthBadge" class="status-pill">
+                        <span class="dot"></span>
+                        <span id="healthText">A verificar...</span>
+                    </span>
+                    <button id="refreshBtn" class="btn btn-secondary btn-sm">↻ Atualizar</button>
+                </div>
+            </header>
+
+            <main id="viewContainer" class="content">
+                <div class="empty-state">A carregar dados do dashboard...</div>
+            </main>
+        </div>
     </div>
 
-    <script src="login.js"></script>
+    <!-- Modal Reutilizável para CRUD e Gestão de Paragens -->
+    <div id="modalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 id="modalTitle">Formulário</h3>
+                <button id="modalClose" class="modal-close" aria-label="Fechar">&times;</button>
+            </div>
+            <div id="modalBody" class="modal-body"></div>
+            <div id="modalFooter" class="modal-footer"></div>
+        </div>
+    </div>
+
+    <!-- Notificações Toast -->
+    <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+    <script src="dashboard.js"></script>
 </body>
 </html>
